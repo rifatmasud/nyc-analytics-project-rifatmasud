@@ -2,10 +2,10 @@ version: 2
 sources:
   - name: raw
     description: Raw data loaded from NYC Open Data
-    database: YOUR-PROJECT-ID-HERE
-    schema: YOUR-DATASET-NAME-HERE 
+    database: rifat-masud-cis9440-project
+    schema: nyc_project_raw_data 
     tables:
-      - name: TABLE_NAME_GOES_HERE
+      - name: source_service_requests_dot
         description: |
           NYC 311 service requests for Dept of Transportation.
           One row per service request.
