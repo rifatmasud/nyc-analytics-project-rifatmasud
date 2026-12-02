@@ -1,11 +1,21 @@
 version: 2
+
 sources:
   - name: raw
-    description: Raw data loaded from NYC Open Data
+    description: Raw transportation data loaded from NYC Open Data
+
     database: rifat-masud-cis9440-project
-    schema: nyc_project_raw_data 
+    schema: nyc_project_raw_data
+
     tables:
       - name: source_service_requests_dot
-        description: |
-          NYC 311 service requests for Dept of Transportation.
+        description: >
+          NYC 311 service requests routed to the
+          Department of Transportation.
           One row per service request.
+
+      - name: source_motor_vehicle_collisions
+        description: >
+          NYPD-reported motor vehicle collisions
+          occurring throughout New York City.
+          One row per reported collision.
