@@ -3,95 +3,74 @@
 -- Build initial CTEs for Jinja syntax to make refs to staging models easier
 -- TODO: Replace ref with your staging model name 
 WITH stg_311 AS (
-    SELECT * FROM {{ ref('stg_nyc_311_dot') }}
+
+    SELECT *
+    FROM {{ ref('stg_nyc_311_dot') }}
+
 ),
 
--- TODO: Replace ref with your staging model name 
-stg_second AS (
-    SELECT * FROM {{ ref('stg_nyc_motor_vehicle_collisions') }}
+stg_collisions AS (
+
+    SELECT *
+    FROM {{ ref('stg_nyc_motor_vehicle_collisions') }}
+
 ),
--- Then union dates from the staging data together, collecting all poss dates
+
 all_dates AS (
 
-    -- 311 service requests: dates in created_date in 311 data
-    SELECT DISTINCT CAST(created_date AS DATE) AS full_date
+    SELECT DISTINCT
+        DATE(created_date) AS full_date
     FROM stg_311
     WHERE created_date IS NOT NULL
 
     UNION DISTINCT
- 
-    -- 311 service requests: dates in closed_date in 311 data
-    SELECT DISTINCT CAST(closed_date AS DATE) AS full_date
-    FROM stg_311
-    WHERE closed_date IS NOT NULL
+
+    SELECT DISTINCT
+        crash_date AS full_date
+    FROM stg_collisions
+    WHERE crash_date IS NOT NULL
 
     UNION DISTINCT
 
-    -- All the dates in the column filing_date in this data source – 
-    -- TODO: replace filing_date with a date type column from YOUR second staging
-    SELECT DISTINCT CAST(filing_date AS DATE) AS full_date
-    FROM stg_second
-    WHERE filing_date IS NOT NULL
-
-    UNION DISTINCT
-
-    -- All the distinct dates in another column in data source called 
-    -- current_status_date
-    -- TODO: replace current_status_date with any appropriate col OR delete chunk
-    SELECT DISTINCT CAST(current_status_date AS DATE) AS full_date
-    FROM stg_second
-    WHERE current_status_date IS NOT NULL
-
-    -- TODO: Add other similar chunks if more date fields... with UNION DISTINCT
-   ),
-
--- Date dimension with NYC fiscal year, Jul 1 - Jun 30, diff from federal
-date_dimension AS (
-
-    SELECT
-        TO_HEX(MD5(CAST(full_date AS STRING))) AS date_key,
-
-        full_date,
-        EXTRACT(YEAR FROM full_date) AS year,
-        EXTRACT(QUARTER FROM full_date) AS quarter,
-        EXTRACT(MONTH FROM full_date) AS month,
-        FORMAT_DATE('%B', full_date) AS month_name,
-        EXTRACT(DAY FROM full_date) AS day_of_month,
-        EXTRACT(DAYOFWEEK FROM full_date) AS day_of_week,
-        FORMAT_DATE('%A', full_date) AS weekday_name,
-        EXTRACT(DAYOFWEEK FROM full_date) IN (1, 7) AS is_weekend,
-
-        CASE
-            WHEN EXTRACT(MONTH FROM full_date) >= 7 THEN EXTRACT(YEAR FROM full_date) + 1
-            ELSE EXTRACT(YEAR FROM full_date)
-        END AS fiscal_year
-
-    FROM all_dates
+    SELECT full_date
+    FROM UNNEST(
+        GENERATE_DATE_ARRAY(
+            DATE '2020-01-01',
+            DATE '2025-12-31'
+        )
+    ) AS full_date
 
 ),
 
--- Null placeholder row: to handle NULL values.
--- Building fact tables should COALESCE a null source date to this key
--- Keeps all fact and date_dim joins INNER JOINs safely
--- Kimball convention to be explicit. (More to come on this)
-
-null_placeholder AS (
+date_dimension AS (
 
     SELECT
-        '-1' AS date_key,
-        CAST(NULL AS DATE) AS full_date,
-        CAST(NULL AS INT64) AS year,
-        CAST(NULL AS INT64) AS quarter,
-        CAST(NULL AS INT64) AS month,
-        CAST(NULL AS STRING) AS month_name,
-        CAST(NULL AS INT64) AS day_of_month,
-        CAST(NULL AS INT64) AS day_of_week,
-        CAST(NULL AS STRING) AS weekday_name,
-        CAST(NULL AS BOOLEAN) AS is_weekend,
-        CAST(NULL AS INT64) AS fiscal_year 
-) 
--- make sure BQ knows the col types
 
-SELECT * FROM date_dimension
-UNION ALL
-SELECT * FROM null_placeholder
+      TO_HEX(MD5(CAST(full_date AS STRING))) AS date_key,
+
+        full_date,
+
+        EXTRACT(YEAR FROM full_date)
+            AS calendar_year,
+
+        EXTRACT(QUARTER FROM full_date)
+            AS calendar_quarter,
+
+        EXTRACT(MONTH FROM full_date)
+            AS calendar_month,
+
+        DATE_TRUNC(full_date, MONTH)
+            AS month_start_date,
+
+        FORMAT_DATE('%B', full_date)
+            AS month_name
+
+    FROM all_dates
+
+    WHERE full_date BETWEEN DATE '2020-01-01'
+                        AND DATE '2025-12-31'
+
+)
+
+SELECT *
+FROM date_dimension
