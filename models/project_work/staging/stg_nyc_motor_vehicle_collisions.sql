@@ -1,5 +1,5 @@
 -- Clean and standardize NYC motor vehicle collisions.
--- One row per unique collision.
+-- Grain: one row per unique collision.
 
 WITH source AS (
 
@@ -11,24 +11,41 @@ WITH source AS (
 cleaned AS (
 
     SELECT
-        SAFE_CAST(collision_id AS INT64) AS collision_id,
 
+        -- Preserve collision identifiers as strings
+        NULLIF(TRIM(CAST(collision_id AS STRING)), '')
+            AS collision_id,
+
+        -- Standardize date and time
         SAFE_CAST(crash_date AS DATE) AS crash_date,
-
         SAFE_CAST(crash_time AS TIME) AS crash_time,
 
+        -- Normalize ZIP codes
         CASE
             WHEN REGEXP_CONTAINS(
                 TRIM(CAST(zip_code AS STRING)),
                 r'^\d{5}(-?\d{4})?$'
             )
-            THEN SUBSTR(TRIM(CAST(zip_code AS STRING)), 1, 5)
+            THEN SUBSTR(
+                TRIM(CAST(zip_code AS STRING)), 1, 5
+            )
             ELSE NULL
         END AS zip,
 
-        NULLIF(
-            INITCAP(TRIM(CAST(borough AS STRING))), ''
-        ) AS borough,
+        -- Standardize borough names
+        CASE
+            WHEN UPPER(TRIM(borough)) = 'MANHATTAN'
+                THEN 'Manhattan'
+            WHEN UPPER(TRIM(borough)) = 'BROOKLYN'
+                THEN 'Brooklyn'
+            WHEN UPPER(TRIM(borough)) = 'QUEENS'
+                THEN 'Queens'
+            WHEN UPPER(TRIM(borough)) = 'BRONX'
+                THEN 'Bronx'
+            WHEN UPPER(TRIM(borough)) = 'STATEN ISLAND'
+                THEN 'Staten Island'
+            ELSE NULL
+        END AS borough,
 
         SAFE_CAST(number_of_persons_injured AS INT64)
             AS persons_injured,
@@ -60,6 +77,7 @@ SELECT
 FROM cleaned
 
 WHERE collision_id IS NOT NULL
+
     AND crash_date BETWEEN DATE '2020-01-01'
                        AND DATE '2025-12-31'
 
