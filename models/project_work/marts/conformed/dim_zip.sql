@@ -58,7 +58,7 @@ zip_dimension AS (
 
     SELECT
 
-        TO_HEX(MD5(CAST(full_date AS STRING))) AS date_key,
+        TO_HEX(MD5(CAST(zip_code AS STRING))) AS zip_key,
 
         zip_code,
         borough
