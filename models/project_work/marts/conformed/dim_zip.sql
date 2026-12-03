@@ -58,9 +58,7 @@ zip_dimension AS (
 
     SELECT
 
-        {{ dbt_utils.generate_surrogate_key([
-            'zip_code'
-        ]) }} AS zip_key,
+        TO_HEX(MD5(CAST(full_date AS STRING))) AS date_key,
 
         zip_code,
         borough
