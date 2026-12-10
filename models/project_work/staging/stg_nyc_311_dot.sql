@@ -80,12 +80,13 @@ cleaned AS (
 
    FROM source
 
-   -- Filters
-   WHERE (agency = 'DOT' OR agency_name LIKE '%Transportation%')
-   AND unique_key IS NOT NULL
-   AND created_date IS NOT NULL
-   AND CAST(created_date AS DATE) >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 YEAR)
-   AND borough IS NOT NULL
+  -- Filters
+  WHERE (agency = 'DOT' OR agency_name LIKE '%Transportation%')
+  AND unique_key IS NOT NULL
+  AND created_date IS NOT NULL
+  AND CAST(created_date AS DATE) BETWEEN DATE '2020-01-01'
+                                   AND DATE '2025-12-31'
+  AND borough IS NOT NULL
 
    -- Deduplicate
    QUALIFY ROW_NUMBER() OVER (PARTITION BY unique_key ORDER BY created_date DESC) = 1
