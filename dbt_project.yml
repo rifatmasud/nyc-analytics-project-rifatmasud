@@ -38,3 +38,10 @@ models:
 
         second_data_source:
           +materialized: table
+
+seeds:
+  nyc_analytics:
+    nyc_zip_reference:
+      +schema: nyc_project_staging_data
+      +column_types:
+        zip_code: string
