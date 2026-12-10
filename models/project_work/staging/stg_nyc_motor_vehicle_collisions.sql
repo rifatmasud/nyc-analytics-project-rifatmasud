@@ -18,7 +18,11 @@ cleaned AS (
 
         -- Standardize date and time
         SAFE_CAST(crash_date AS DATE) AS crash_date,
-        SAFE_CAST(crash_time AS TIME) AS crash_time,
+        COALESCE(
+        SAFE.PARSE_TIME('%H:%M', TRIM(crash_time)),
+          SAFE_CAST(TRIM(crash_time) AS TIME)
+        ) AS crash_time,
+        
 
         -- Normalize ZIP codes
         CASE
