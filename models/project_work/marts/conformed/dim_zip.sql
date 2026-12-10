@@ -1,6 +1,5 @@
 -- Location dimension shared by both data sources
--- Grain: one row per distinct combination of borough and zip.
-
+-- Grain: one row per distinct geographically recognized ZIP code
 
 WITH stg_311 AS (
 
@@ -16,12 +15,41 @@ stg_collisions AS (
 
 ),
 
+-- Correct reference ZIP code formatting
+reference_cleaned AS (
+
+    SELECT
+        CASE
+            WHEN TRIM(CAST(zip_code AS STRING)) = '7305'
+                THEN '07305'
+            ELSE TRIM(CAST(zip_code AS STRING))
+        END AS zip_code
+
+    FROM {{ ref('nyc_zip_reference') }}
+
+),
+
+-- Retain unique five-digit reference ZIP codes
+valid_zips AS (
+
+    SELECT DISTINCT
+        zip_code
+
+    FROM reference_cleaned
+
+    WHERE REGEXP_CONTAINS(zip_code, r'^\d{5}$')
+
+),
+
+-- Combine locations from both staging tables
 all_locations AS (
 
     SELECT DISTINCT
         zip,
         borough
+
     FROM stg_311
+
     WHERE zip IS NOT NULL
 
     UNION DISTINCT
@@ -29,31 +57,38 @@ all_locations AS (
     SELECT DISTINCT
         zip,
         borough
+
     FROM stg_collisions
+
     WHERE zip IS NOT NULL
 
 ),
 
+-- Validate ZIP codes against the geographic reference
 distinct_zips AS (
 
     SELECT
 
-        zip AS zip_code,
+        l.zip AS zip_code,
 
         CASE
-            WHEN COUNT(DISTINCT borough) = 1
-            THEN MAX(borough)
+            WHEN COUNT(DISTINCT l.borough) = 1
+                THEN MAX(l.borough)
             ELSE NULL
         END AS borough
 
-    FROM all_locations
+    FROM all_locations AS l
 
-    WHERE REGEXP_CONTAINS(zip, r'^\d{5}$')
+    INNER JOIN valid_zips AS v
+        ON l.zip = v.zip_code
 
-    GROUP BY zip
+    WHERE REGEXP_CONTAINS(l.zip, r'^\d{5}$')
+
+    GROUP BY l.zip
 
 ),
 
+-- Generate surrogate keys
 zip_dimension AS (
 
     SELECT
