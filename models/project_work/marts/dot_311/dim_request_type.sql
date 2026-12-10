@@ -30,41 +30,41 @@ enriched AS (
 
         CASE
 
-            WHEN REGEXP_CONTAINS(
-                LOWER(CONCAT(
-                    complaint_type, ' ',
-                    COALESCE(descriptor, '')
-                )),
-                r'traffic signal|traffic light|street sign|traffic sign|traffic control|street light|streetlight'
+            WHEN UPPER(TRIM(complaint_type)) IN (
+                'STREET CONDITION',
+                'CURB CONDITION',
+                'HIGHWAY CONDITION',
+                'BRIDGE CONDITION',
+                'TUNNEL CONDITION',
+                'DEP STREET CONDITION',
+                'DEP HIGHWAY CONDITION',
+                'DEP BRIDGE CONDITION'
+            )
+            THEN 'Roadway Condition'
+
+            WHEN UPPER(TRIM(complaint_type)) IN (
+                'STREET LIGHT CONDITION',
+                'TRAFFIC SIGNAL CONDITION',
+                'STREET SIGN - DAMAGED',
+                'STREET SIGN - MISSING',
+                'STREET SIGN - DANGLING',
+                'HIGHWAY SIGN - DAMAGED',
+                'HIGHWAY SIGN - MISSING',
+                'HIGHWAY SIGN - DANGLING'
             )
             THEN 'Traffic Control'
 
-            WHEN REGEXP_CONTAINS(
-                LOWER(CONCAT(
-                    complaint_type, ' ',
-                    COALESCE(descriptor, '')
-                )),
-                r'sidewalk|pedestrian|crosswalk'
+            WHEN UPPER(TRIM(complaint_type)) IN (
+                'SIDEWALK CONDITION',
+                'DEP SIDEWALK CONDITION'
             )
             THEN 'Pedestrian Infrastructure'
 
-            WHEN REGEXP_CONTAINS(
-                LOWER(CONCAT(
-                    complaint_type, ' ',
-                    COALESCE(descriptor, '')
-                )),
-                r'bike|bicycle|cycling'
+            WHEN UPPER(TRIM(complaint_type)) IN (
+                'BIKE RACK',
+                'BIKE RACK CONDITION'
             )
             THEN 'Cycling Infrastructure'
-
-            WHEN REGEXP_CONTAINS(
-                LOWER(CONCAT(
-                    complaint_type, ' ',
-                    COALESCE(descriptor, '')
-                )),
-                r'pothole|street condition|roadway|road condition|highway|broken curb'
-            )
-            THEN 'Roadway Condition'
 
             ELSE 'Other'
 
