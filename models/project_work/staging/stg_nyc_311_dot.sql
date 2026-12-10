@@ -61,18 +61,21 @@ cleaned AS (
        CAST(descriptor AS STRING) AS descriptor,
        UPPER(TRIM(CAST(status AS STRING))) AS status,
 
-       -- Location - clean zip code, handling several common zip code data problems
-       CASE
-           WHEN UPPER(TRIM(CAST(incident_zip AS STRING))) IN ('N/A', 'NA') THEN NULL
-           WHEN UPPER(TRIM(CAST(incident_zip AS STRING))) = 'ANONYMOUS' THEN 'Anonymous'
-           WHEN LENGTH(CAST(incident_zip AS STRING)) = 5 THEN CAST(incident_zip AS STRING)
-           WHEN LENGTH(CAST(incident_zip AS STRING)) = 9 THEN CAST(incident_zip AS STRING)
-           WHEN LENGTH(CAST(incident_zip AS STRING)) = 10
-               AND REGEXP_CONTAINS(CAST(incident_zip AS STRING), r'^\d{5}-\d{4}')
-           THEN CAST(incident_zip AS STRING)
-           ELSE NULL
-       END AS zip,
+        -- Preserve original ZIP code for traceability
+        CAST(incident_zip AS STRING) AS original_zip,
 
+        -- Normalize ZIP codes to five-digit strings
+        CASE
+            WHEN REGEXP_CONTAINS(
+                TRIM(CAST(incident_zip AS STRING)),
+                r'^\d{5}(-?\d{4})?$'
+            )
+            THEN SUBSTR(
+                TRIM(CAST(incident_zip AS STRING)), 1, 5
+            )
+            ELSE NULL
+        END AS zip,
+        
        -- Location - standardized borough, just in case
        CASE
            WHEN UPPER(TRIM(borough)) IN ('MANHATTAN', 'NEW YORK COUNTY') THEN 'Manhattan'
