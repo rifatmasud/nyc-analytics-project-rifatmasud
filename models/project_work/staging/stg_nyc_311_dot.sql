@@ -33,8 +33,26 @@ cleaned AS (
        CAST(unique_key AS STRING) AS request_id,
 
        -- Date/Time
-       CAST(created_date AS TIMESTAMP) AS created_date,
-       CAST(closed_date AS TIMESTAMP) AS closed_date,
+        CAST(created_date AS TIMESTAMP) AS created_date,
+
+        -- Preserve original closure date for traceability
+        CAST(closed_date AS TIMESTAMP) AS original_closed_date,
+
+        -- Replace invalid closure dates with NULL
+        CASE
+            WHEN CAST(closed_date AS TIMESTAMP)
+                < CAST(created_date AS TIMESTAMP)
+            THEN NULL
+            ELSE CAST(closed_date AS TIMESTAMP)
+        END AS closed_date,
+
+        -- Flag invalid closure dates
+        CASE
+            WHEN CAST(closed_date AS TIMESTAMP)
+                < CAST(created_date AS TIMESTAMP)
+            THEN TRUE
+            ELSE FALSE
+        END AS invalid_closure_date_flag,
 
        -- Request details
        CAST(agency AS STRING) AS agency,
