@@ -1,0 +1,154 @@
+version: 2
+
+models:
+
+  - name: dim_date
+    description: Shared calendar date dimension.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+      - name: full_date
+        data_tests: [unique, not_null]
+
+
+  - name: dim_zip
+    description: Shared geographic ZIP code dimension.
+    columns:
+      - name: zip_key
+        data_tests: [unique, not_null]
+
+      - name: zip_code
+        data_tests: [unique, not_null]
+
+
+  - name: dim_request_type
+    description: DOT complaint classification dimension.
+    columns:
+      - name: request_type_key
+        data_tests: [unique, not_null]
+
+
+  - name: dim_request_status
+    description: Standardized DOT service request statuses.
+    columns:
+      - name: request_status_key
+        data_tests: [unique, not_null]
+
+      - name: status
+        data_tests: [unique, not_null]
+
+
+  - name: dim_crash_time
+    description: Hourly collision time dimension.
+    columns:
+      - name: crash_time_key
+        data_tests: [unique, not_null]
+
+      - name: hour_of_day
+        data_tests: [unique, not_null]
+
+
+  - name: fact_dot_311_request
+    description: One row per qualifying DOT service request.
+    columns:
+      - name: request_fact_key
+        data_tests: [unique, not_null]
+
+      - name: unique_key
+        data_tests: [unique, not_null]
+
+      - name: created_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: zip_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_zip')
+                field: zip_key
+
+      - name: request_type_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_request_type')
+                field: request_type_key
+
+      - name: request_status_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_request_status')
+                field: request_status_key
+
+      - name: request_count
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+
+  - name: fact_motor_vehicle_collision
+    description: One row per qualifying motor vehicle collision.
+    columns:
+      - name: collision_fact_key
+        data_tests: [unique, not_null]
+
+      - name: collision_id
+        data_tests: [unique, not_null]
+
+      - name: crash_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: zip_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_zip')
+                field: zip_key
+
+      - name: crash_time_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_crash_time')
+                field: crash_time_key
+
+      - name: collision_count
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+
+      - name: injury_involved_count
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+      - name: fatality_involved_count
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
